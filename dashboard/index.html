@@ -3,83 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Token Radar — which pre-token protocol is worth farming next</title>
+<title>Expected Launch Ledger — token-radar-01</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header class="masthead">
-  <p class="kicker">Token launch radar · snapshot <span id="asOf">—</span></p>
-  <h1>Which pre-token protocol is worth farming next?</h1>
-  <p class="lede">Every protocol below records no token on DefiLlama. The board ranks them by
-  implied launch value from a fitted value curve — tested blind, then netted to dollars at
-  the low end of its own uncertainty band — with a concrete farm plan for each one.
-  <span id="ledeStats"></span></p>
-  <p class="note" id="reconcile"></p>
-  <p class="note" id="filterStatus" hidden></p>
+<header class="hero">
+  <p class="kicker">Token launch radar · sealed snapshot <span id="asOf"></span></p>
+  <h1>Expected Launch Ledger</h1>
+  <p class="lede">Clean pre-token protocols ranked by expected launch value: what a token would be worth if it launches, multiplied by the odds it launches in the next year.</p>
+  <div class="integrity" id="integrity"></div>
+  <div class="kpis" id="kpis"></div>
 </header>
-<section class="panel" id="evidencePanel">
-  <h2>Evidence: the curve, tested blind</h2>
-  <p id="curveLine"></p>
-  <div class="evidence-grid">
+
+<section class="panel" aria-labelledby="lanesTitle">
+  <h2 id="lanesTitle">Every protocol accounted for</h2>
+  <div class="lanes" id="lanes"></div>
+  <p class="note" id="setAsideNote"></p>
+</section>
+
+<section class="panel" aria-labelledby="evidenceTitle">
+  <h2 id="evidenceTitle">Model evidence, kept only when held-out tests agree</h2>
+  <p id="formula" class="formula"></p>
+  <div class="grid2">
     <div>
-      <div id="evidenceTable"></div>
-      <p class="note" id="schemeNotes"></p>
+      <h3>Value terms: keep or drop</h3>
+      <table class="mini" id="evidenceTable"></table>
+      <p class="note">Age and chain breadth were tested as value terms and dropped: age improves the time split but worsens leave-one-out and random error, and breadth worsens the held-out tests. Age prices launch odds instead; chains price farm gas.</p>
     </div>
     <div>
-      <div id="curveChart"></div>
-      <p class="note">Each dot is one live-token comp. The solid line is the fitted curve;
-      the dashed lines are the uncertainty band from the leave-one-out error. Both axes are logarithmic.</p>
+      <h3>Launch odds: Brier score, lower is better</h3>
+      <table class="mini" id="oddsTable"></table>
+      <p class="note" id="oddsNote"></p>
+      <div id="chart" aria-label="Live-token comps scatter with fitted curve"></div>
     </div>
   </div>
-  <p id="verdictLine"></p>
-  <p class="note" id="bandNote"></p>
 </section>
-<section class="panel" id="modelPanel">
-  <h2>How the value is worked out</h2>
-  <p id="modelText"></p>
-  <p id="econText"></p>
-  <div class="sandbox">
-    <label>Growth weight <input id="sbGrowth" type="number" step="0.1" min="0" max="1"></label>
-    <label>Maturity floor <input id="sbFloor" type="number" step="0.05" min="0" max="0.9"></label>
-    <label>Breadth step <input id="sbBreadth" type="number" step="0.01" min="0" max="0.2"></label>
-    <label>Curve × <input id="sbScale" type="number" step="0.1" min="0.5" max="2"></label>
-    <button id="sbReset" type="button">Reset</button>
-    <span class="sandbox-flag" id="sbFlag" hidden>Sandbox active — values differ from board.json</span>
+
+<section class="panel" aria-labelledby="boardTitle">
+  <div class="board-head">
+    <h2 id="boardTitle">Ranked board</h2>
+    <div class="tabs" role="tablist" aria-label="Board view">
+      <button id="tabRanked" role="tab" aria-selected="true">Ranked</button>
+      <button id="tabLive" role="tab" aria-selected="false">Live anchors</button>
+    </div>
   </div>
-  <div id="benchmark"></div>
-</section>
-<section class="controls" id="controls">
-  <div class="tabs" role="tablist">
-    <button id="tabPre" type="button" role="tab" aria-selected="true">Pre-token</button>
-    <button id="tabLive" type="button" role="tab" aria-selected="false">Live token</button>
+  <div class="controls" id="controls">
+    <label>Search <input id="search" type="search" placeholder="name, slug, category"></label>
+    <label>Category <select id="category"></select></label>
+    <label>Chain <select id="chain"></select></label>
+    <label>Verdict <select id="verdict"><option value="">All verdicts</option><option value="farm">Farm</option><option value="thin">Thin</option><option value="skip">Skip</option></select></label>
+    <label class="check"><input id="watchOnly" type="checkbox"> Watchlist only</label>
+    <span class="count" id="count"></span>
   </div>
-  <label>Search <input id="q" type="search" placeholder="protocol name or slug"></label>
-  <label>Category <select id="fCategory"></select></label>
-  <label>Chain <select id="fChain"></select></label>
-  <label>Min TVL <select id="fTvl">
-    <option value="0">All</option><option value="50000000">≥ $50M</option>
-    <option value="10000000">≥ $10M</option><option value="5000000">≥ $5M</option>
-  </select></label>
-  <label>Verdict <select id="fVerdict">
-    <option value="">All</option><option value="farm">Farm</option>
-    <option value="thin">Thin</option><option value="skip">Skip</option>
-  </select></label>
-  <label class="check"><input id="fWatch" type="checkbox"> Watchlist only</label>
-  <span class="count" id="rowCount"></span>
+  <div class="tablewrap"><table id="boardTable"></table></div>
+  <p class="note">Expected value is the ranking basis. “If launches” is the conditional value before odds. Ranges are 90% bootstrap rank intervals from refitting value and odds together.</p>
 </section>
-<main>
-  <table id="board">
-    <thead><tr>
-      <th data-sort="rank">#</th><th data-sort="name">Protocol</th><th data-sort="category">Category</th>
-      <th data-sort="tvl_usd">TVL</th><th data-sort="change_7d">7d</th>
-      <th data-sort="implied_value_usd">Implied value</th><th data-sort="verdict">Verdict</th>
-      <th data-sort="net_usd">Net</th><th data-sort="chains">Chains</th>
-    </tr></thead>
-    <tbody id="rows"></tbody>
-  </table>
-  <p class="empty" id="empty" hidden>No protocol matches these filters.</p>
-</main>
-<dialog id="detail"><div id="detailBody"></div><button id="detailClose" type="button">Close</button></dialog>
+
+<section class="panel detail" id="detail" aria-labelledby="detailTitle"></section>
+
+<footer>
+  <p>Implied values are this entry's model claims from the sealed snapshot, not predictions and not financial advice. Farm verdicts use the planning low (expected value divided by the median blind miss), a 0.005% farmer share, $18/hour time, and a 4.5% capital charge; the wider P10–P90 blind band is shown on every detail view.</p>
+</footer>
 <script src="../data.js"></script>
 <script src="app.js"></script>
 </body>
